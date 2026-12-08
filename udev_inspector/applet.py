@@ -5,7 +5,7 @@
 
 APPLET_ID = "linspectacles-udev-inspector"
 APPLET_NAME = "Udev Inspector"
-APPLET_VERSION = "0.0.6"
+APPLET_VERSION = "0.0.8"
 APPLET_AUTHOR = APPLET_EDITOR = APPLET_PUBLISHER = "brunonlinespace"
 APPLET_ORGANIZATION_ID = "linspectacles"
 APPLET_ORGANIZATION_URL = "https://github.com/linspectacles/"
@@ -262,7 +262,6 @@ class UdevInspectorOptionsDialog(QDialog):
 
         details = QLabel(
             "<b>Build:</b> Standalone LinSpectacles applet<br>"
-            "<b>Author / Editor / Publisher:</b> brunonlinespace<br>"
             "<b>Organisation ID:</b> "
             f"<a href='{APPLET_ORGANIZATION_URL}'>{APPLET_ORGANIZATION_ID}</a><br>"
             f"<b>Applet ID:</b> {APPLET_ID}"
@@ -798,6 +797,21 @@ class UdevInspectorTab(BaseInspectorTab):
         for cid, label, *_ in _VIEW_SPECS[view]["columns"]:
             self.append_key_value(label, record.get(cid, "Not reported"))
         if view == "devices":
+            # The inventory Driver field prioritizes V: attached-driver evidence.
+            # The independent E: DRIVER property remains visible even if it differs.
+            self.append_info("\nDRIVER EVIDENCE\n")
+            attached = record.get("attached_driver", "Not reported")
+            if "V" in record.get("_present_fields", ()) and attached == "":
+                attached = "[Reported empty string]"
+            self.append_key_value("Attached driver (V:)", attached)
+            properties = record.get("_driver_property_occurrences", [])
+            if not properties:
+                self.append_key_value("DRIVER property (E:)", "Not reported")
+            else:
+                for value in properties:
+                    self.append_key_value("DRIVER property (E:)",
+                                          value if value != "" else "[Reported empty string]")
+            self.append_key_value("Driver column source", record.get("_driver_source", "Not reported"))
             self.append_info("\nUDEV STATE\n")
             for field, label in (("devpath", "Udev device path"), ("kernel_name", "Kernel device name"),
                                  ("kernel_number", "Kernel device number"), ("device_id", "Database device ID"),
@@ -1074,6 +1088,11 @@ class UdevInspectorTab(BaseInspectorTab):
         display = QTextEdit()
         display.setReadOnly(True)
         display.setFont(self.info_text.font())
+        # Match the authoritative Options -> Sources data-canvas colours.
+        display.setStyleSheet(
+            "QTextEdit { background: #151719; color: #dcdcdc; "
+            "border: 1px solid #333333; }"
+        )
         display.setPlainText(content)
         layout.addWidget(display, 1)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)

@@ -136,7 +136,8 @@ def parse_database(text):
     scalar_keys = {"P": "devpath", "M": "kernel_name", "R": "kernel_number",
                    "J": "device_id", "N": "node", "U": "subsystem",
                    "T": "devtype", "D": "device_number_raw",
-                   "L": "link_priority", "I": "network_interface_index"}
+                   "L": "link_priority", "I": "network_interface_index",
+                   "V": "attached_driver"}
 
     def normalized_node(value):
         if not value:
@@ -243,7 +244,30 @@ def parse_database(text):
                               fields.get("node", props.get("DEVNAME", "Not reported")))
         fields["device"] = ("Not determinable" if ("P" in ambiguous or "N" in ambiguous) else
                              props.get("DEVNAME", fields.get("node", fields["devpath"])))
-        fields["driver"] = props.get("DRIVER", "Not reported")
+        # V: is the exported database's attached-driver field. E: DRIVER is a
+        # separate device property; disagreement is not proof of corruption.
+        # Retain each original occurrence, including explicitly empty values.
+        driver_properties = [value.split("=", 1)[1]
+                             for tag, value in fields["_fields"]
+                             if tag == "E" and value.startswith("DRIVER=")]
+        if "V" in ambiguous:
+            fields["driver"] = "Not determinable"
+            fields["_driver_source"] = "V: attached driver (conflicting occurrences)"
+        elif "V" in seen_scalars:
+            attached = seen_scalars["V"]
+            fields["driver"] = attached if attached != "" else "[Reported empty string]"
+            fields["_driver_source"] = "V: attached driver"
+        elif len(set(driver_properties)) > 1:
+            fields["driver"] = "Not determinable"
+            fields["_driver_source"] = "E: DRIVER property (conflicting occurrences)"
+        elif driver_properties:
+            value = driver_properties[0]
+            fields["driver"] = value if value != "" else "[Reported empty string]"
+            fields["_driver_source"] = "E: DRIVER property"
+        else:
+            fields["driver"] = "Not reported"
+            fields["_driver_source"] = "Not reported"
+        fields["_driver_property_occurrences"] = driver_properties
         # USEC_INITIALIZED is a reported monotonic microsecond timestamp, not
         # a wall-clock date or the network-interface index (I:).  Keep every
         # original occurrence, including 0, empty and contradictory values.

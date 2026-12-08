@@ -4,7 +4,7 @@
 
 Udev Inspector is a read-only Linux inspector for recorded **udev** device state, properties, symlinks, rules, hardware database sources, configuration and deliberately captured processed udev events.
 
-Current release: **0.0.6**
+Current release: **0.0.8**
 
 Repository: <https://github.com/linspectacles/udev-inspector>
 
