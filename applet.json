@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "linspectacles-udev-inspector",
+  "name": "Udev Inspector",
+  "version": "0.0.6",
+  "author": "brunonlinespace",
+  "editor": "brunonlinespace",
+  "publisher": "brunonlinespace",
+  "organization_id": "linspectacles",
+  "organization_url": "https://github.com/linspectacles/",
+  "repository": "https://github.com/linspectacles/udev-inspector",
+  "order": 30,
+  "entrypoint": "udev_inspector/applet.py",
+  "factory": "create_applet",
+  "standalone": "standalone.py",
+  "description": "Read-only inspection of udev device database, properties, recorded device links, on-disk rules, hardware database sources and queries, configuration, and explicitly captured processed udev events.",
+  "platforms": ["linux"],
+  "read_only": true
+}
